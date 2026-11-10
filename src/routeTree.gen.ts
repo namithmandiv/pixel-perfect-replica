@@ -10,33 +10,115 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ExperiencesRouteImport } from './routes/experiences'
+import { Route as PlanYourJourneyRouteImport } from './routes/plan-your-journey'
+import { Route as PrivateTransportRouteImport } from './routes/private-transport'
+import { Route as StaysRouteImport } from './routes/stays'
+import { Route as JourneysIndexRouteImport } from './routes/journeys.index'
+import { Route as JourneysSlugRouteImport } from './routes/journeys.$slug'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ExperiencesRoute = ExperiencesRouteImport.update({
+  id: '/experiences',
+  path: '/experiences',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PlanYourJourneyRoute = PlanYourJourneyRouteImport.update({
+  id: '/plan-your-journey',
+  path: '/plan-your-journey',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivateTransportRoute = PrivateTransportRouteImport.update({
+  id: '/private-transport',
+  path: '/private-transport',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StaysRoute = StaysRouteImport.update({
+  id: '/stays',
+  path: '/stays',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const JourneysIndexRoute = JourneysIndexRouteImport.update({
+  id: '/journeys/',
+  path: '/journeys/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const JourneysSlugRoute = JourneysSlugRouteImport.update({
+  id: '/journeys/$slug',
+  path: '/journeys/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/experiences': typeof ExperiencesRoute
+  '/plan-your-journey': typeof PlanYourJourneyRoute
+  '/private-transport': typeof PrivateTransportRoute
+  '/stays': typeof StaysRoute
+  '/journeys/$slug': typeof JourneysSlugRoute
+  '/journeys/': typeof JourneysIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/experiences': typeof ExperiencesRoute
+  '/plan-your-journey': typeof PlanYourJourneyRoute
+  '/private-transport': typeof PrivateTransportRoute
+  '/stays': typeof StaysRoute
+  '/journeys/$slug': typeof JourneysSlugRoute
+  '/journeys': typeof JourneysIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/experiences': typeof ExperiencesRoute
+  '/plan-your-journey': typeof PlanYourJourneyRoute
+  '/private-transport': typeof PrivateTransportRoute
+  '/stays': typeof StaysRoute
+  '/journeys/$slug': typeof JourneysSlugRoute
+  '/journeys/': typeof JourneysIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/experiences'
+    | '/plan-your-journey'
+    | '/private-transport'
+    | '/stays'
+    | '/journeys/$slug'
+    | '/journeys/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/experiences'
+    | '/plan-your-journey'
+    | '/private-transport'
+    | '/stays'
+    | '/journeys/$slug'
+    | '/journeys'
+  id:
+    | '__root__'
+    | '/'
+    | '/experiences'
+    | '/plan-your-journey'
+    | '/private-transport'
+    | '/stays'
+    | '/journeys/$slug'
+    | '/journeys/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ExperiencesRoute: typeof ExperiencesRoute
+  PlanYourJourneyRoute: typeof PlanYourJourneyRoute
+  PrivateTransportRoute: typeof PrivateTransportRoute
+  StaysRoute: typeof StaysRoute
+  JourneysSlugRoute: typeof JourneysSlugRoute
+  JourneysIndexRoute: typeof JourneysIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +130,59 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/experiences': {
+      id: '/experiences'
+      path: '/experiences'
+      fullPath: '/experiences'
+      preLoaderRoute: typeof ExperiencesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/plan-your-journey': {
+      id: '/plan-your-journey'
+      path: '/plan-your-journey'
+      fullPath: '/plan-your-journey'
+      preLoaderRoute: typeof PlanYourJourneyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/private-transport': {
+      id: '/private-transport'
+      path: '/private-transport'
+      fullPath: '/private-transport'
+      preLoaderRoute: typeof PrivateTransportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/stays': {
+      id: '/stays'
+      path: '/stays'
+      fullPath: '/stays'
+      preLoaderRoute: typeof StaysRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/journeys/': {
+      id: '/journeys/'
+      path: '/journeys'
+      fullPath: '/journeys/'
+      preLoaderRoute: typeof JourneysIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/journeys/$slug': {
+      id: '/journeys/$slug'
+      path: '/journeys/$slug'
+      fullPath: '/journeys/$slug'
+      preLoaderRoute: typeof JourneysSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ExperiencesRoute: ExperiencesRoute,
+  PlanYourJourneyRoute: PlanYourJourneyRoute,
+  PrivateTransportRoute: PrivateTransportRoute,
+  StaysRoute: StaysRoute,
+  JourneysSlugRoute: JourneysSlugRoute,
+  JourneysIndexRoute: JourneysIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
