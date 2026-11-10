@@ -457,7 +457,6 @@ export type JourneySort = "recommended" | "duration-asc" | "duration-desc" | "pr
 /** Filter by travel style and sort. Flexible-length journeys and price-on-request sort last. */
 export function filterAndSortJourneys(list: Journey[], style: string | undefined, sort: JourneySort) {
   const filtered = style ? list.filter((j) => j.styles.includes(style as StyleKey)) : [...list];
-  const last = Number.POSITIVE_INFINITY;
   const by = (get: (j: Journey) => number | null, dir: 1 | -1) =>
     filtered.sort((a, b) => {
       const av = get(a);
@@ -477,7 +476,6 @@ export function filterAndSortJourneys(list: Journey[], style: string | undefined
     case "price-desc":
       return by((j) => j.priceFrom, -1);
     default:
-      void last;
       return filtered;
   }
 }
