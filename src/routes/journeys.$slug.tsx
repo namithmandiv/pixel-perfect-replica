@@ -1,5 +1,6 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { Check, Map, MapPin, X } from "lucide-react";
+import { Check, Map as MapIcon, MapPin, X } from "lucide-react";
+import type { ReactNode } from "react";
 
 import { BrushUnderline } from "@/components/site/Brand";
 import { ShortEnquiryForm } from "@/components/site/EnquiryForms";
@@ -54,7 +55,7 @@ const sections = [
   { id: "cancellation", label: "Cancellation" },
 ];
 
-function SectionTitle({ id, children }: { id: string; children: React.ReactNode }) {
+function SectionTitle({ id, children }: { id: string; children: ReactNode }) {
   return (
     <div id={id}>
       <h2 className="text-3xl font-medium md:text-4xl">{children}</h2>
@@ -180,7 +181,7 @@ function JourneyDetail() {
 
             <div className="grid min-h-64 place-items-center rounded-3xl border-2 border-dashed border-primary/25 bg-card/60 p-8 text-center">
               <div>
-                <Map className="mx-auto h-10 w-10 text-primary/60" aria-hidden="true" />
+                <MapIcon className="mx-auto h-10 w-10 text-primary/60" aria-hidden="true" />
                 <p className="mt-3 font-serif text-xl text-primary">Route map</p>
                 <p className="mt-1 text-sm text-muted-foreground">{j.route.join(" → ")}</p>
                 <p className="mt-2 text-xs text-muted-foreground">Interactive map coming soon</p>
