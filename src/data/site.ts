@@ -1,11 +1,11 @@
-// Contact details are placeholders until the client confirms the real ones.
+// Phone / WhatsApp confirmed by the owner; email, address, hours and socials remain placeholders.
 export const site = {
   name: "Hector Voyages",
   tagline: "Extraordinary journeys. Unforgettable stays.",
-  phoneDisplay: "+94 77 000 0000",
-  phoneHref: "tel:+94770000000",
+  phoneDisplay: "+94 71 912 7768",
+  phoneHref: "tel:+94719127768",
   email: "hello@hectorvoyages.com",
-  whatsappNumber: "94770000000",
+  whatsappNumber: "94719127768",
   address: "Colombo, Sri Lanka",
   hours: "Mon–Sat, 9am–6pm (Sri Lanka time)",
   social: {

@@ -28,3 +28,7 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+- Keep named site pages in separate TanStack leaf routes with their own metadata so navigation and shared links always resolve.
+- Reuse the shared enquiry schema for step and final validation; calculate errors synchronously so navigation never depends on stale React state.
+- Show unconfirmed business stories, policies and contact information as explicitly marked placeholders rather than verified facts.

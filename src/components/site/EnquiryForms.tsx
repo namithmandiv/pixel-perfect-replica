@@ -15,7 +15,7 @@ import { WhatsAppIcon } from "./Brand";
 export const fieldClass =
   "h-12 rounded-xl border-input bg-card px-4 text-base shadow-none focus-visible:ring-2 focus-visible:ring-primary/30 md:text-sm";
 
-export function FieldError({ message }: { message?: string }) {
+export function FieldError({ message }: { message?: string | undefined }) {
   if (!message) return null;
   return <p className="mt-1.5 text-xs font-medium text-destructive">{message}</p>;
 }
@@ -114,18 +114,19 @@ export function ShortEnquiryForm({
       )}
       <div>
         <Label htmlFor={id("name")}>Full name</Label>
-        <Input id={id("name")} name="name" autoComplete="name" className={cn(fieldClass, "mt-1.5")} aria-invalid={!!errors.name} />
-        <FieldError message={errors.name} />
+        <Input id={id("name")} name="name" autoComplete="name" className={cn(fieldClass, "mt-1.5")} aria-invalid={!!errors["name"]} />
+        <FieldError message={errors["name"]} />
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <Label htmlFor={id("email")}>Email</Label>
-          <Input id={id("email")} name="email" type="email" autoComplete="email" className={cn(fieldClass, "mt-1.5")} aria-invalid={!!errors.email} />
-          <FieldError message={errors.email} />
+          <Input id={id("email")} name="email" type="email" autoComplete="email" className={cn(fieldClass, "mt-1.5")} aria-invalid={!!errors["email"]} />
+          <FieldError message={errors["email"]} />
         </div>
         <div>
           <Label htmlFor={id("phone")}>Phone / WhatsApp</Label>
-          <Input id={id("phone")} name="phone" type="tel" autoComplete="tel" className={cn(fieldClass, "mt-1.5")} />
+          <Input id={id("phone")} name="phone" type="tel" autoComplete="tel" className={cn(fieldClass, "mt-1.5")} aria-invalid={!!errors["phone"]} />
+          <FieldError message={errors["phone"]} />
         </div>
       </div>
       {showTravelFields && (
@@ -136,20 +137,22 @@ export function ShortEnquiryForm({
           </div>
           <div>
             <Label htmlFor={id("travellers")}>Travellers</Label>
-            <Input id={id("travellers")} name="travellers" type="number" min={1} max={30} defaultValue={2} className={cn(fieldClass, "mt-1.5")} />
+            <Input id={id("travellers")} name="travellers" type="number" min={1} max={30} defaultValue={2} className={cn(fieldClass, "mt-1.5")} aria-invalid={!!errors["adults"]} />
+            <FieldError message={errors["adults"]} />
           </div>
         </div>
       )}
       <div>
         <Label htmlFor={id("message")}>Message</Label>
-        <Textarea id={id("message")} name="message" rows={3} placeholder={messagePlaceholder} className="mt-1.5 min-h-24 rounded-xl bg-card px-4 py-3 text-base md:text-sm" />
+        <Textarea id={id("message")} name="message" rows={3} placeholder={messagePlaceholder} className="mt-1.5 min-h-24 rounded-xl bg-card px-4 py-3 text-base md:text-sm" aria-invalid={!!errors["message"]} />
+        <FieldError message={errors["message"]} />
       </div>
       <div>
         <label className="flex items-start gap-3 text-sm">
-          <Checkbox checked={consent} onCheckedChange={(v) => setConsent(v === true)} className="mt-0.5" aria-invalid={!!errors.consent} />
+          <Checkbox checked={consent} onCheckedChange={(v) => setConsent(v === true)} className="mt-0.5" aria-invalid={!!errors["consent"]} />
           <span>I agree to Hector Voyages contacting me about this enquiry.</span>
         </label>
-        <FieldError message={errors.consent} />
+        <FieldError message={errors["consent"]} />
       </div>
       {serverError && <p className="rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">{serverError}</p>}
       <Button type="submit" variant="cta" size="lg" className="w-full" disabled={status === "sending"}>

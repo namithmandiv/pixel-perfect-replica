@@ -15,17 +15,17 @@ import { Textarea } from "@/components/ui/textarea";
 import { whatsappLink } from "@/data/site";
 import { getStyle, travelStyles } from "@/data/styles";
 import { submitEnquiry } from "@/lib/enquiries.functions";
-import { enquirySchema } from "@/lib/enquiry-schema";
+import { firstInvalidEnquiryStep, getEnquiryStepErrors } from "@/lib/enquiry-steps";
 import { cn } from "@/lib/utils";
 
-type PlanSearch = { style?: string; month?: string; travellers?: number };
+type PlanSearch = { style?: string | undefined; month?: string | undefined; travellers?: number | undefined };
 
 export const Route = createFileRoute("/plan-your-journey")({
   validateSearch: (search: Record<string, unknown>): PlanSearch => {
-    const travellers = Number(search.travellers);
+    const travellers = Number(search["travellers"]);
     return {
-      style: typeof search.style === "string" && search.style ? search.style : undefined,
-      month: typeof search.month === "string" && /^\d{4}-\d{2}$/.test(search.month) ? search.month : undefined,
+      style: typeof search["style"] === "string" && search["style"] ? search["style"] : undefined,
+      month: typeof search["month"] === "string" && /^\d{4}-\d{2}$/.test(search["month"]) ? search["month"] : undefined,
       travellers: Number.isInteger(travellers) && travellers > 0 && travellers <= 30 ? travellers : undefined,
     };
   },
@@ -82,13 +82,6 @@ type FormState = {
 
 const steps = ["About you", "Your trip", "Your style", "Final details"];
 
-const stepFields: (keyof FormState | "consent")[][] = [
-  ["name", "email"],
-  ["travelStart", "travelEnd", "adults", "children", "infants"],
-  [],
-  ["consent"],
-];
-
 function toPayload(f: FormState) {
   return {
     source: "plan_your_journey" as const,
@@ -116,7 +109,7 @@ function toPayload(f: FormState) {
 const selectClass =
   "mt-1.5 h-12 w-full rounded-xl border border-input bg-card px-4 text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 md:text-sm";
 
-function Field({ label, htmlFor, children, error, hint }: { label: string; htmlFor: string; children: ReactNode; error?: string; hint?: string }) {
+function Field({ label, htmlFor, children, error, hint }: { label: string; htmlFor: string; children: ReactNode; error?: string | undefined; hint?: string | undefined }) {
   return (
     <div>
       <Label htmlFor={htmlFor}>{label}</Label>
@@ -144,13 +137,14 @@ function ChoiceChips({
   return (
     <div role="group" aria-label={label} className="mt-2 flex flex-wrap gap-2">
       {options.map((o) => (
-        <button
+        <Button
+          variant="outline"
           key={o}
           type="button"
           onClick={() => onToggle(o)}
           aria-pressed={selected(o)}
           className={cn(
-            "rounded-full border px-4 py-2 text-sm font-medium transition-colors",
+            "h-auto whitespace-normal rounded-full border px-4 py-2 text-left text-sm font-medium transition-colors",
             selected(o)
               ? "border-primary bg-primary text-primary-foreground"
               : "border-primary/20 bg-card text-primary hover:border-primary",
@@ -158,7 +152,7 @@ function ChoiceChips({
         >
           {multi && selected(o) ? "✓ " : ""}
           {o}
-        </button>
+        </Button>
       ))}
     </div>
   );
@@ -166,7 +160,7 @@ function ChoiceChips({
 
 function PlanPage() {
   const search = Route.useSearch();
-  const initialStyle = getStyle(search.style);
+  const initialStyle = getStyle(search["style"]);
 
   const [step, setStep] = useState(0);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -177,12 +171,12 @@ function PlanPage() {
     email: "",
     phone: "",
     country: "",
-    dateMode: search.month ? "flexible" : "dates",
+    dateMode: search["month"] ? "flexible" : "dates",
     travelStart: "",
     travelEnd: "",
-    flexibleMonth: search.month ?? "",
+    flexibleMonth: search["month"] ?? "",
     tripLength: "",
-    adults: String(search.travellers ?? 2),
+    adults: String(search["travellers"] ?? 2),
     children: "0",
     childrenAges: "",
     infants: "0",
@@ -197,32 +191,23 @@ function PlanPage() {
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) => setForm((f) => ({ ...f, [key]: value }));
 
   function validate(upTo: number) {
-    const parsed = enquirySchema.safeParse(toPayload(form));
-    const next: Record<string, string> = {};
-    if (!parsed.success) {
-      const relevant = new Set(stepFields.slice(0, upTo + 1).flat());
-      for (const issue of parsed.error.issues) {
-        const key = String(issue.path[0]);
-        if (relevant.has(key as keyof FormState)) next[key] ??= issue.message;
-      }
-    }
-    if (upTo >= 1 && form.dateMode === "dates" && form.travelStart && form.travelEnd && form.travelEnd < form.travelStart) {
-      next.travelEnd = "Return date must be after arrival";
-    }
+    const next = getEnquiryStepErrors(toPayload(form), upTo);
     setErrors(next);
-    return Object.keys(next).length === 0;
+    return next;
   }
 
   function goNext() {
-    if (!validate(step)) return;
+    if (Object.keys(validate(step)).length > 0) return;
     setStep((s) => Math.min(s + 1, steps.length - 1));
     document.getElementById("plan-form")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   async function onSubmit() {
-    if (!validate(steps.length - 1)) {
-      const first = stepFields.findIndex((fields) => fields.some((f) => errors[f]));
-      if (first >= 0 && first < step) setStep(first);
+    const next = validate(steps.length - 1);
+    if (Object.keys(next).length > 0) {
+      const first = firstInvalidEnquiryStep(next);
+      if (first >= 0) setStep(first);
+      document.getElementById("plan-form")?.scrollIntoView({ behavior: "smooth", block: "start" });
       return;
     }
     setStatus("sending");
@@ -244,14 +229,14 @@ function PlanPage() {
       <PageHero
         size="small"
         eyebrow="Plan your journey"
-        title="Tell us what inspires you"
+        title="Plan your Sri Lanka journey"
         intro="Four short steps. A local specialist will reply with ideas, honest advice and a draft itinerary — no obligation and nothing to pay online."
         image={heroImage}
         imageAlt="Palm trees over a turquoise bay at golden hour"
       />
 
       <section id="plan-form" className="container-site mt-12 grid gap-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="min-w-0 rounded-3xl bg-card p-6 shadow-lift md:p-10">
+        <div className="min-w-0">
           {status === "sent" ? (
             <ThankYou name={form.name} />
           ) : (
@@ -283,18 +268,18 @@ function PlanPage() {
               <div className="mt-10 space-y-6">
                 {step === 0 && (
                   <>
-                    <h2 className="text-3xl font-medium">First, a little about you</h2>
+                    <h2 className="text-2xl font-medium sm:text-3xl">First, a little about you</h2>
                     <div className="grid gap-5 sm:grid-cols-2">
-                      <Field label="Full name" htmlFor="p-name" error={errors.name}>
-                        <Input id="p-name" autoComplete="name" value={form.name} onChange={(e) => set("name", e.target.value)} className={cn(fieldClass, "mt-1.5")} aria-invalid={!!errors.name} />
+                      <Field label="Full name" htmlFor="p-name" error={errors["name"]}>
+                        <Input id="p-name" autoComplete="name" value={form.name} onChange={(e) => set("name", e.target.value)} className={cn(fieldClass, "mt-1.5")} aria-invalid={!!errors["name"]} />
                       </Field>
-                      <Field label="Email" htmlFor="p-email" error={errors.email}>
-                        <Input id="p-email" type="email" autoComplete="email" value={form.email} onChange={(e) => set("email", e.target.value)} className={cn(fieldClass, "mt-1.5")} aria-invalid={!!errors.email} />
+                      <Field label="Email" htmlFor="p-email" error={errors["email"]}>
+                        <Input id="p-email" type="email" autoComplete="email" value={form.email} onChange={(e) => set("email", e.target.value)} className={cn(fieldClass, "mt-1.5")} aria-invalid={!!errors["email"]} />
                       </Field>
-                      <Field label="Phone / WhatsApp" htmlFor="p-phone" hint="Include your country code">
+                      <Field label="Phone / WhatsApp" htmlFor="p-phone" error={errors["phone"]} hint="Include your country code">
                         <Input id="p-phone" type="tel" autoComplete="tel" value={form.phone} onChange={(e) => set("phone", e.target.value)} className={cn(fieldClass, "mt-1.5")} />
                       </Field>
-                      <Field label="Country of residence" htmlFor="p-country">
+                      <Field label="Country of residence" htmlFor="p-country" error={errors["country"]}>
                         <Input id="p-country" autoComplete="country-name" value={form.country} onChange={(e) => set("country", e.target.value)} className={cn(fieldClass, "mt-1.5")} />
                       </Field>
                     </div>
@@ -303,7 +288,7 @@ function PlanPage() {
 
                 {step === 1 && (
                   <>
-                    <h2 className="text-3xl font-medium">When, and who's coming?</h2>
+                    <h2 className="text-2xl font-medium sm:text-3xl">When, and who's coming?</h2>
                     <div>
                       <p className="text-sm font-medium">Travel dates</p>
                       <ChoiceChips
@@ -315,19 +300,19 @@ function PlanPage() {
                     </div>
                     {form.dateMode === "dates" ? (
                       <div className="grid gap-5 sm:grid-cols-2">
-                        <Field label="Arrival date" htmlFor="p-start" error={errors.travelStart}>
+                        <Field label="Arrival date" htmlFor="p-start" error={errors["travelStart"]}>
                           <Input id="p-start" type="date" value={form.travelStart} onChange={(e) => set("travelStart", e.target.value)} className={cn(fieldClass, "mt-1.5")} />
                         </Field>
-                        <Field label="Departure date" htmlFor="p-end" error={errors.travelEnd}>
+                        <Field label="Departure date" htmlFor="p-end" error={errors["travelEnd"]}>
                           <Input id="p-end" type="date" value={form.travelEnd} min={form.travelStart || undefined} onChange={(e) => set("travelEnd", e.target.value)} className={cn(fieldClass, "mt-1.5")} />
                         </Field>
                       </div>
                     ) : (
                       <div className="grid gap-5 sm:grid-cols-2">
-                        <Field label="Preferred month" htmlFor="p-month">
+                        <Field label="Preferred month" htmlFor="p-month" error={errors["flexibleMonth"]}>
                           <Input id="p-month" type="month" value={form.flexibleMonth} onChange={(e) => set("flexibleMonth", e.target.value)} className={cn(fieldClass, "mt-1.5")} />
                         </Field>
-                        <Field label="Trip length" htmlFor="p-length">
+                        <Field label="Trip length" htmlFor="p-length" error={errors["tripLength"]}>
                           <select id="p-length" value={form.tripLength} onChange={(e) => set("tripLength", e.target.value)} className={selectClass}>
                             <option value="">Select…</option>
                             {["Up to 7 days", "8–10 days", "11–14 days", "15+ days", "Not sure yet"].map((o) => (
@@ -337,19 +322,27 @@ function PlanPage() {
                         </Field>
                       </div>
                     )}
+                    {form.dateMode === "dates" && (
+                      <Field label="Trip length" htmlFor="p-length" error={errors["tripLength"]}>
+                        <select id="p-length" value={form.tripLength} onChange={(e) => set("tripLength", e.target.value)} className={selectClass}>
+                          <option value="">Select…</option>
+                          {["Up to 7 days", "8–10 days", "11–14 days", "15+ days", "Not sure yet"].map((o) => <option key={o}>{o}</option>)}
+                        </select>
+                      </Field>
+                    )}
                     <div className="grid gap-5 sm:grid-cols-3">
-                      <Field label="Adults" htmlFor="p-adults" error={errors.adults}>
+                      <Field label="Adults" htmlFor="p-adults" error={errors["adults"]}>
                         <Input id="p-adults" type="number" min={0} max={30} value={form.adults} onChange={(e) => set("adults", e.target.value)} className={cn(fieldClass, "mt-1.5")} />
                       </Field>
-                      <Field label="Children (2–11)" htmlFor="p-children" error={errors.children}>
+                      <Field label="Children (2–11)" htmlFor="p-children" error={errors["children"]}>
                         <Input id="p-children" type="number" min={0} max={30} value={form.children} onChange={(e) => set("children", e.target.value)} className={cn(fieldClass, "mt-1.5")} />
                       </Field>
-                      <Field label="Infants (under 2)" htmlFor="p-infants" error={errors.infants}>
+                      <Field label="Infants (under 2)" htmlFor="p-infants" error={errors["infants"]}>
                         <Input id="p-infants" type="number" min={0} max={30} value={form.infants} onChange={(e) => set("infants", e.target.value)} className={cn(fieldClass, "mt-1.5")} />
                       </Field>
                     </div>
                     {Number(form.children) > 0 && (
-                      <Field label="Children's ages" htmlFor="p-ages" hint="e.g. 4, 7 and 10">
+                      <Field label="Children's ages" htmlFor="p-ages" error={errors["childrenAges"]} hint="e.g. 4, 7 and 10">
                         <Input id="p-ages" value={form.childrenAges} onChange={(e) => set("childrenAges", e.target.value)} className={cn(fieldClass, "mt-1.5")} />
                       </Field>
                     )}
@@ -358,8 +351,8 @@ function PlanPage() {
 
                 {step === 2 && (
                   <>
-                    <h2 className="text-3xl font-medium">How do you like to travel?</h2>
-                    <Field label="Budget per person (excluding flights)" htmlFor="p-budget">
+                    <h2 className="text-2xl font-medium sm:text-3xl">How do you like to travel?</h2>
+                    <Field label="Budget per person (excluding flights)" htmlFor="p-budget" error={errors["budgetRange"]}>
                       <select id="p-budget" value={form.budgetRange} onChange={(e) => set("budgetRange", e.target.value)} className={selectClass}>
                         <option value="">Select a range…</option>
                         {budgetOptions.map((o) => (
@@ -378,6 +371,7 @@ function PlanPage() {
                           set("interests", form.interests.includes(v) ? form.interests.filter((x) => x !== v) : [...form.interests, v])
                         }
                       />
+                      <FieldError message={errors["interests"]} />
                     </div>
                     <div>
                       <p className="text-sm font-medium">Accommodation style</p>
@@ -387,6 +381,7 @@ function PlanPage() {
                         value={form.accommodationStyle}
                         onToggle={(v) => set("accommodationStyle", form.accommodationStyle === v ? "" : v)}
                       />
+                      <FieldError message={errors["accommodationStyle"]} />
                     </div>
                     <div>
                       <p className="text-sm font-medium">Transport preference</p>
@@ -396,6 +391,7 @@ function PlanPage() {
                         value={form.transportPreference}
                         onToggle={(v) => set("transportPreference", form.transportPreference === v ? "" : v)}
                       />
+                      <FieldError message={errors["transportPreference"]} />
                       <p className="mt-2 text-xs text-muted-foreground">
                         Both include a private chauffeur. <Link to="/private-transport" className="underline underline-offset-2">Compare vehicles</Link>
                       </p>
@@ -405,16 +401,32 @@ function PlanPage() {
 
                 {step === 3 && (
                   <>
-                    <h2 className="text-3xl font-medium">Anything else we should know?</h2>
-                    <Field label="Special requests" htmlFor="p-message" hint="Celebrations, dietary needs, mobility, must-sees…">
+                    <h2 className="text-2xl font-medium sm:text-3xl">Anything else we should know?</h2>
+                    <div className="border-y py-5">
+                      <h3 className="text-xl">Your journey at a glance</h3>
+                      <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2">
+                        {[
+                          ["Contact", `${form.name} · ${form.email}`],
+                          ["Travel", form.dateMode === "dates" ? [form.travelStart, form.travelEnd].filter(Boolean).join(" to ") || "Dates to be decided" : form.flexibleMonth || "Flexible dates"],
+                          ["Travellers", `${form.adults || 0} adults, ${form.children || 0} children, ${form.infants || 0} infants`],
+                          ["Trip length", form.tripLength || "To be decided"],
+                          ["Budget per person", form.budgetRange || "To be discussed"],
+                          ["Interests", form.interests.join(", ") || "Open to suggestions"],
+                          ["Accommodation", form.accommodationStyle || "Open to suggestions"],
+                          ["Transport", form.transportPreference || "To be discussed"],
+                        ].map(([label, value]) => <div key={label} className="min-w-0"><dt className="text-muted-foreground">{label}</dt><dd className="mt-1 break-words font-medium">{value}</dd></div>)}
+                      </dl>
+                      <Button type="button" variant="ghost" className="mt-4" onClick={() => setStep(0)}><ArrowLeft aria-hidden="true" /> Edit my details</Button>
+                    </div>
+                    <Field label="Special requests" htmlFor="p-message" error={errors["message"]} hint="Celebrations, dietary needs, mobility, must-sees…">
                       <Textarea id="p-message" rows={5} value={form.message} onChange={(e) => set("message", e.target.value)} className="mt-1.5 rounded-xl bg-card px-4 py-3 text-base md:text-sm" />
                     </Field>
                     <div>
                       <label className="flex items-start gap-3 text-sm">
-                        <Checkbox checked={form.consent} onCheckedChange={(v) => set("consent", v === true)} className="mt-0.5" aria-invalid={!!errors.consent} />
+                        <Checkbox checked={form.consent} onCheckedChange={(v) => set("consent", v === true)} className="mt-0.5" aria-invalid={!!errors["consent"]} />
                         <span>I agree to Hector Voyages storing my details and contacting me about this enquiry.</span>
                       </label>
-                      <FieldError message={errors.consent} />
+                      <FieldError message={errors["consent"]} />
                     </div>
                     <PrivacyNote />
                   </>
@@ -447,7 +459,7 @@ function PlanPage() {
         </div>
 
         <aside className="space-y-5 lg:sticky lg:top-28 lg:self-start">
-          <div className="rounded-3xl bg-primary p-6 text-on-dark">
+          <div className="border-l-2 border-accent bg-primary p-6 text-on-dark">
             <p className="font-script text-xl text-accent">Prefer to chat?</p>
             <h2 className="mt-1 text-2xl text-on-dark">Talk to us on WhatsApp</h2>
             <p className="mt-2 text-sm text-on-dark-muted">Send a quick message and we'll take it from there.</p>
@@ -457,7 +469,7 @@ function PlanPage() {
               </a>
             </Button>
           </div>
-          <div className="rounded-3xl bg-card p-6 shadow-soft">
+          <div className="border-t pt-6">
             <h2 className="text-xl">What happens next</h2>
             <ol className="mt-4 space-y-4 text-sm">
               <li className="flex gap-3"><Mail className="h-5 w-5 shrink-0 text-accent-deep" aria-hidden="true" /> We reply by email, usually within one working day.</li>
